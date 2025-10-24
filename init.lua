@@ -809,7 +809,28 @@ require("lazy").setup({
 			--    - Treesitter + textobjects: https://github.com/nvim-treesitter/nvim-treesitter-textobjects
 		end,
 	},
-
+	{
+		"stevearc/oil.nvim",
+		opts = {},
+		dependencies = { "nvim-tree/nvim-web-devicons" },
+		config = function()
+			require("oil").setup({
+				default_file_explorer = false,
+				delete_to_trash = true,
+				skip_confirm_for_simple_edits = true,
+				view_options = {
+					show_hidden = true,
+					natural_order = true,
+					is_always_hidden = function(name, _)
+						return name == ".." or name == ".git"
+					end,
+				},
+				win_options = {
+					wrap = true,
+				},
+			})
+		end,
+	},
 	-- The following two comments only work if you have downloaded the kickstart repo, not just copy pasted the
 	-- init.lua. If you want these files, they are in the repository, so you can just download them and
 	-- put them in the right spots if you want.
@@ -855,7 +876,7 @@ require("nvim-tree").setup({
 		sorter = "case_sensitive",
 	},
 	view = {
-		width = 30,
+		width = 40,
 	},
 	renderer = {
 		group_empty = true,
@@ -863,7 +884,49 @@ require("nvim-tree").setup({
 	filters = {
 		dotfiles = false,
 	},
+	git = {
+		ignore = false,
+	},
+	on_attach = function(bufnr)
+		local api = require("nvim-tree.api")
+
+		local function opts(desc)
+			return { desc = "nvim-tree: " .. desc, buffer = bufnr, noremap = true, silent = true, nowait = true }
+		end
+
+		-- keep the default in place
+		api.config.mappings.default_on_attach(bufnr)
+		-- Default mappings
+		vim.keymap.set("n", "<CR>", api.node.open.edit, opts("Open"))
+		vim.keymap.set("n", "o", api.node.open.edit, opts("Open"))
+
+		-- Custom ones
+		vim.keymap.set("n", "s", api.node.open.horizontal, opts("Open: Horizontal Split"))
+		vim.keymap.set("n", "v", api.node.open.vertical, opts("Open: Vertical Split"))
+		vim.keymap.set("n", "t", api.node.open.tab, opts("Open: New Tab"))
+		vim.keymap.set("n", "<leader>e", ":NvimTreeToggle<CR>", { noremap = true, silent = true })
+
+		-- Oil.nvim keykaps
+		-- Open Oil in the current window (like vinegar)
+		-- vim.keymap.set("n", "-", "<cmd>Oil<CR>", { desc = "Open parent dir in Oil" })
+
+		-- Open Oil as a floating window (nice + non-intrusive)
+		vim.keymap.set("n", "<leader>-", function()
+			require("oil").open_float()
+		end, { desc = "Oil (float)" })
+	end,
+})
+
+-- indentation defaults
+vim.opt.tabstop = 2
+vim.opt.shiftwidth = 2
+vim.opt.softtabstop = 2
+vim.opt.expandtab = true
+
+-- Auto reload files when they are edited externally
+vim.opt.autoread = true
+vim.api.nvim_create_autocmd({ "FocusGained", "BufEnter", "CursorHold" }, {
+	command = "checktime",
 })
 -- The line beneath this is called `modeline`. See `:help modeline`
 -- vim: ts=2 sts=2 sw=2 et
-
